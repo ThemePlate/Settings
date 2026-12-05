@@ -55,4 +55,34 @@ class OptionHelpersTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'key' => 'value' ), OptionHelpers::sanitize( array( 'key' => '' ), 'test' ) );
 		$this->assertSame( array( 'key' => 'custom' ), OptionHelpers::sanitize( array( 'key' => 'custom' ), 'test' ) );
 	}
+
+	/** @return array<string, array{string}> */
+	public static function for_sanitize_without_schema_entry(): array {
+		return array(
+			'empty string' => array( '' ),
+			'zero string'  => array( '0' ),
+		);
+	}
+
+	/** @dataProvider for_sanitize_without_schema_entry */
+	public function test_sanitize_keeps_empty_value_without_schema_entry( string $value ): void {
+		add_filter(
+			'themeplate_setting_test_schema',
+			fn(): array => array( 'known' => array( 'default' => 'value' ) )
+		);
+
+		$this->assertSame(
+			array(
+				'known' => 'value',
+				'extra' => $value,
+			),
+			OptionHelpers::sanitize(
+				array(
+					'known' => '',
+					'extra' => $value,
+				),
+				'test'
+			)
+		);
+	}
 }
