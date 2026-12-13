@@ -39,6 +39,75 @@ class OptionBoxTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_saved_zero_is_kept_and_rendered(): void {
+		$page = 'zero_page';
+
+		$this->option_box->location( $page );
+		$this->option_box->fields(
+			array(
+				'count' => array(
+					'type'    => 'number',
+					'default' => '5',
+				),
+			),
+		);
+		$this->option_box->create();
+
+		update_option( $page, array( 'count' => '0' ) );
+		$this->assertSame( array( 'count' => '0' ), get_option( $page ) );
+
+		ob_start();
+		$this->option_box->layout_postbox( $page );
+		$output = (string) ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/<input\s+type="number"\s+name="zero_page\[count\]"[^>]*\svalue="0"/', $output );
+	}
+
+	public function test_saving_blank_structured_fields_stores_defaults(): void {
+		$page = 'blank_page';
+		$link = array(
+			'url'    => 'https://example.com',
+			'text'   => 'Example',
+			'target' => '_blank',
+		);
+
+		$this->option_box->location( $page );
+		$this->option_box->fields(
+			array(
+				'link' => array(
+					'type'    => 'link',
+					'default' => $link,
+				),
+				'rows' => array(
+					'type'       => 'text',
+					'repeatable' => true,
+					'default'    => 'row',
+				),
+			),
+		);
+		$this->option_box->create();
+
+		update_option(
+			$page,
+			array(
+				'link' => array(
+					'url'    => '',
+					'text'   => '',
+					'target' => '',
+				),
+				'rows' => array( 'i-x' => '' ),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'link' => $link,
+				'rows' => array( 'row' ),
+			),
+			get_option( $page )
+		);
+	}
+
 	public function test_get_config(): void {
 		$config = $this->option_box->get_config();
 

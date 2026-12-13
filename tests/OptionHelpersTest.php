@@ -19,21 +19,27 @@ class OptionHelpersTest extends WP_UnitTestCase {
 		$this->assertEmpty( $result['default'] );
 	}
 
-	/** @return array<string, array<int, string|array{}|array<string, string>|object{default: string}>> */
+	/** @return array<string, array{mixed, mixed}> */
 	public static function for_schema_default_values(): array {
 		return array(
-			'empty'   => array( array(), '' ),
-			'missing' => array( array( 'key' => 'value' ), '' ),
-			'custom'  => array( array( 'default' => 'custom' ), 'custom' ),
-			'invalid' => array( (object) array( 'default' => 'value' ), '' ),
+			'empty'         => array( array(), '' ),
+			'missing'       => array( array( 'key' => 'value' ), '' ),
+			'custom'        => array( array( 'default' => 'custom' ), 'custom' ),
+			'invalid'       => array( (object) array( 'default' => 'value' ), '' ),
+			'zero string'   => array( array( 'default' => '0' ), '0' ),
+			'zero int'      => array( array( 'default' => 0 ), 0 ),
+			'null default'  => array( array( 'default' => null ), '' ),
+			'empty default' => array( array( 'default' => '' ), '' ),
+			'empty list'    => array( array( 'default' => array() ), '' ),
 		);
 	}
 
 	/**
-	 * @param array{}|array<string, string>|object{default: string} $field
+	 * @param mixed $field
+	 * @param mixed $expected
 	 * @dataProvider for_schema_default_values
 	 */
-	public function test_schema_default_values( $field, string $expected ): void {
+	public function test_schema_default_values( $field, $expected ): void {
 		add_filter(
 			'themeplate_setting_test_schema',
 			fn(): array => array( 'key' => $field )
@@ -54,6 +60,78 @@ class OptionHelpersTest extends WP_UnitTestCase {
 		$this->assertSame( array(), OptionHelpers::sanitize( array(), 'test' ) );
 		$this->assertSame( array( 'key' => 'value' ), OptionHelpers::sanitize( array( 'key' => '' ), 'test' ) );
 		$this->assertSame( array( 'key' => 'custom' ), OptionHelpers::sanitize( array( 'key' => 'custom' ), 'test' ) );
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function for_sanitize_non_empty_values(): array {
+		return array(
+			'zero string' => array( '0' ),
+			'zero int'    => array( 0 ),
+			'zero float'  => array( 0.0 ),
+			'false'       => array( false ),
+		);
+	}
+
+	/**
+	 * @param mixed $value
+	 * @dataProvider for_sanitize_non_empty_values
+	 */
+	public function test_sanitize_keeps_non_empty_value_with_schema_entry( $value ): void {
+		add_filter(
+			'themeplate_setting_test_schema',
+			fn(): array => array( 'key' => array( 'default' => 'value' ) )
+		);
+
+		$this->assertSame( array( 'key' => $value ), OptionHelpers::sanitize( array( 'key' => $value ), 'test' ) );
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function for_sanitize_empty_values(): array {
+		return array(
+			'empty string' => array( '' ),
+			'null'         => array( null ),
+			'empty array'  => array( array() ),
+		);
+	}
+
+	/**
+	 * @param mixed $value
+	 * @dataProvider for_sanitize_empty_values
+	 */
+	public function test_sanitize_replaces_empty_value_with_schema_default( $value ): void {
+		add_filter(
+			'themeplate_setting_test_schema',
+			fn(): array => array( 'key' => array( 'default' => 'value' ) )
+		);
+
+		$this->assertSame( array( 'key' => 'value' ), OptionHelpers::sanitize( array( 'key' => $value ), 'test' ) );
+	}
+
+	public function test_sanitize_with_schema_entry_without_default(): void {
+		add_filter(
+			'themeplate_setting_test_schema',
+			fn(): array => array(
+				'zero'  => array( 'type' => 'string' ),
+				'blank' => array( 'type' => 'string' ),
+				'list'  => array( 'type' => 'string' ),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'zero'  => '0',
+				'blank' => '',
+				'list'  => '',
+			),
+			OptionHelpers::sanitize(
+				array(
+					'zero'  => '0',
+					'blank' => '',
+					'list'  => array(),
+				),
+				'test'
+			)
+		);
 	}
 
 	/** @return array<string, array{string}> */
