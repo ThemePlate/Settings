@@ -49,6 +49,35 @@ class OptionHandlerTest extends WP_UnitTestCase {
 		$this->assertSame( 'prefixed-value', $this->handler->get_value( $this->field, $data_prefix, $option_name ) );
 	}
 
+	public function test_handling_stored_zero(): void {
+		$option_name = 'zero_tester';
+		$field       = new InputField( 'count', array( 'default' => '5' ) );
+
+		add_option( $option_name, array( 'count' => '0' ) );
+		$this->assertSame( '0', $this->handler->get_value( $field, '', $option_name ) );
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function for_handling_empty_values(): array {
+		return array(
+			'empty string' => array( array( 'count' => '' ) ),
+			'empty array'  => array( array( 'count' => array() ) ),
+			'missing key'  => array( array( 'other' => 'value' ) ),
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $stored
+	 * @dataProvider for_handling_empty_values
+	 */
+	public function test_handling_empty_values( array $stored ): void {
+		$option_name = 'empty_tester';
+		$field       = new InputField( 'count', array( 'default' => '5' ) );
+
+		add_option( $option_name, $stored );
+		$this->assertSame( '5', $this->handler->get_value( $field, '', $option_name ) );
+	}
+
 	public function test_handling_repeatable(): void {
 		$option_name  = 'another_tester';
 		$data_prefix  = 'another_data_';
