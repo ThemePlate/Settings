@@ -19,6 +19,8 @@ class OptionBoxTest extends WP_UnitTestCase {
 	private OptionBox $option_box;
 
 	public function setUp(): void {
+		parent::setUp();
+
 		$this->option_box = new OptionBox( 'Test' );
 	}
 

@@ -112,6 +112,9 @@ class OptionHelpersTest extends WP_UnitTestCase {
 			'themeplate_setting_test_schema',
 			fn(): array => array(
 				'zero'  => array( 'type' => 'string' ),
+				'int'   => array( 'type' => 'string' ),
+				'float' => array( 'type' => 'string' ),
+				'false' => array( 'type' => 'string' ),
 				'blank' => array( 'type' => 'string' ),
 				'list'  => array( 'type' => 'string' ),
 			)
@@ -120,12 +123,18 @@ class OptionHelpersTest extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'zero'  => '0',
+				'int'   => 0,
+				'float' => 0.0,
+				'false' => false,
 				'blank' => '',
 				'list'  => '',
 			),
 			OptionHelpers::sanitize(
 				array(
 					'zero'  => '0',
+					'int'   => 0,
+					'float' => 0.0,
+					'false' => false,
 					'blank' => '',
 					'list'  => array(),
 				),
