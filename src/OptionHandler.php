@@ -9,24 +9,15 @@
 
 namespace ThemePlate\Settings;
 
-use ThemePlate\Core\Handler;
 use ThemePlate\Core\Field;
 use ThemePlate\Core\Helper\MainHelper;
+use ThemePlate\Core\StorageHandler;
 
-class OptionHandler extends Handler {
-
-	/** @var null|array<string, mixed> */
-	protected ?array $saved_values = null;
-
+class OptionHandler extends StorageHandler {
 
 	public function get_value( Field $field, string $data_prefix, string $current_id ) {
 
-		if ( null === $this->saved_values ) {
-			$this->saved_values = (array) get_option( $current_id, array() );
-		}
-
-		$stored = $this->saved_values[ $field->data_key( $data_prefix ) ] ?? null;
-		$value  = OptionHelpers::is_empty_value( $stored ) ? $field->get_config( 'default' ) : $stored;
+		$value = parent::get_value( $field, $data_prefix, $current_id );
 
 		if (
 			$field->get_config( 'repeatable' ) &&
@@ -39,6 +30,16 @@ class OptionHandler extends Handler {
 		}
 
 		return $value;
+
+	}
+
+
+	/**
+	 * Options store every field of a page in one array, so `$single` does not apply.
+	 */
+	protected function read( string $key, string $current_id, bool $single ): mixed {
+
+		return ( (array) get_option( $current_id, array() ) )[ $key ] ?? '';
 
 	}
 
