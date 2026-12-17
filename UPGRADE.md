@@ -18,9 +18,10 @@
 - Affects: subclasses of `ThemePlate\Settings\OptionHandler` that read or set
   `$saved_values`, and code that reads option box values through one handler for
   several options, or after changing an option in the same request.
-- If not migrated: no fatal error. Setting `$this->saved_values` creates a dynamic
-  property, which PHP 8.2 and later report as deprecated, and the handler ignores it.
-  Reading it gives an "Undefined property" warning and `null`. Every `get_value()` call
+- If not migrated: no fatal error. The handler ignores `$saved_values`. In a subclass that
+  does not declare the property, setting `$this->saved_values` creates a dynamic
+  property, which PHP 8.2 and later report as deprecated, and reading it before that
+  gives an "Undefined property" warning and `null`. Every `get_value()` call
   now reads the option it is given, as stored at that moment. Before, a handler kept the
   first option it read for the rest of the request: a handler serving several option
   names returned the first option's values for all of them, and a read after
