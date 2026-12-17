@@ -1,5 +1,7 @@
 # ThemePlate Settings
 
+Upgrading from 2.x? See [UPGRADE.md](UPGRADE.md).
+
 ## Usage
 
 ```php
