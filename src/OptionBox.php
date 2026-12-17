@@ -9,12 +9,9 @@
 
 namespace ThemePlate\Settings;
 
-use ThemePlate\Core\Config;
-use ThemePlate\Core\Fields;
 use ThemePlate\Core\Form;
 use ThemePlate\Core\Handler;
 use ThemePlate\Core\Helper\BoxHelper;
-use ThemePlate\Core\Helper\FieldsHelper;
 use ThemePlate\Core\Helper\FormHelper;
 
 class OptionBox extends Form {
@@ -29,10 +26,6 @@ class OptionBox extends Form {
 
 		return new OptionHandler();
 
-	}
-
-
-	protected function initialize( array &$config ): void {
 	}
 
 
@@ -63,11 +56,7 @@ class OptionBox extends Form {
 			add_filter( 'themeplate_setting_' . $menu_page . '_schema', array( $this, 'build_schema' ), $priority );
 		}
 
-		if ( did_action( 'init' ) ) {
-			$this->register_setting();
-		} else {
-			add_action( 'init', array( $this, 'register_setting' ) ); // @codeCoverageIgnore
-		}
+		$this->defer_to_init( array( $this, 'register_setting' ) );
 
 	}
 
@@ -77,33 +66,6 @@ class OptionBox extends Form {
 		$this->menu_pages[] = $page;
 
 		return $this;
-
-	}
-
-
-	public function get_config(): Config {
-
-		return new Config( $this->config['data_prefix'], $this->fields );
-
-	}
-
-
-	/**
-	 * @param array<mixed> $data
-	 * @return array<mixed>
-	 */
-	public function build_schema( array $data ): array {
-
-		if ( ! $this->fields instanceof Fields ) {
-			return $data;
-		}
-
-		$schema = FieldsHelper::build_schema( $this->fields, $this->config['data_prefix'] );
-
-		return array_merge(
-			$data,
-			$schema,
-		);
 
 	}
 

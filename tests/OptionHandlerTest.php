@@ -95,6 +95,28 @@ class OptionHandlerTest extends WP_UnitTestCase {
 		$this->assertSame( '5', $this->handler->get_value( $field, '', $option_name ) );
 	}
 
+	public function test_handling_several_options_through_one_handler(): void {
+		add_option( 'first_tester', array( $this->data_key => 'first' ) );
+		add_option( 'second_tester', array( $this->data_key => 'second' ) );
+
+		$this->assertSame( 'first', $this->handler->get_value( $this->field, '', 'first_tester' ) );
+		$this->assertSame( 'second', $this->handler->get_value( $this->field, '', 'second_tester' ) );
+		$this->assertSame( $this->default, $this->handler->get_value( $this->field, '', 'missing_tester' ) );
+	}
+
+	public function test_handling_a_read_after_an_update(): void {
+		$option_name = 'updated_tester';
+
+		add_option( $option_name, array( $this->data_key => 'before' ) );
+		$this->assertSame( 'before', $this->handler->get_value( $this->field, '', $option_name ) );
+
+		update_option( $option_name, array( $this->data_key => 'after' ) );
+		$this->assertSame( 'after', $this->handler->get_value( $this->field, '', $option_name ) );
+
+		delete_option( $option_name );
+		$this->assertSame( $this->default, $this->handler->get_value( $this->field, '', $option_name ) );
+	}
+
 	public function test_handling_repeatable(): void {
 		$option_name  = 'another_tester';
 		$data_prefix  = 'another_data_';

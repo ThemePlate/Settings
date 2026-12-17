@@ -11,6 +11,24 @@
 - `themeplate/core` `^3`.
 - For maintainers only (require-dev): `themeplate/tester` `^3`.
 
+### Breaking changes
+
+#### `OptionHandler::$saved_values` is removed
+
+- Affects: subclasses of `ThemePlate\Settings\OptionHandler` that read or set
+  `$saved_values`, and code that reads option box values through one handler for
+  several options, or after changing an option in the same request.
+- If not migrated: no fatal error. Setting `$this->saved_values` creates a dynamic
+  property, which PHP 8.2 and later report as deprecated, and the handler ignores it.
+  Reading it gives an "Undefined property" warning and `null`. Every `get_value()` call
+  now reads the option it is given, as stored at that moment. Before, a handler kept the
+  first option it read for the rest of the request: a handler serving several option
+  names returned the first option's values for all of them, and a read after
+  `update_option()` or `delete_option()` returned the old values. An option box at more
+  than one page now shows each page's own values.
+- Migrate: drop any use of `$saved_values`. To change what the handler reads, override
+  `get_value()` and call `parent::get_value()`.
+
 ### Behaviour changes
 
 #### Zero and false values are saved

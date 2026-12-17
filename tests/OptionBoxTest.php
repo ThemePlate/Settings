@@ -41,6 +41,48 @@ class OptionBoxTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_create_before_init_registers_the_setting_on_init(): void {
+		global $wp_actions;
+
+		$page     = 'early_page';
+		$callback = array( $this->option_box, 'register_setting' );
+		$did_init = did_action( 'init' );
+
+		unset( $wp_actions['init'] );
+
+		try {
+			$this->option_box->location( $page );
+			$this->option_box->create();
+
+			$this->assertSame( 10, has_action( 'init', $callback ) );
+			$this->assertArrayNotHasKey( $page, get_registered_settings() );
+
+			do_action( 'init' );
+			$this->assertArrayHasKey( $page, get_registered_settings() );
+		} finally {
+			$wp_actions['init'] = $did_init; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			remove_action( 'init', $callback );
+			unregister_setting( $page, $page );
+		}
+	}
+
+	public function test_create_after_init_registers_the_setting_now(): void {
+		$page     = 'late_page';
+		$callback = array( $this->option_box, 'register_setting' );
+
+		$this->assertGreaterThan( 0, did_action( 'init' ) );
+
+		try {
+			$this->option_box->location( $page );
+			$this->option_box->create();
+
+			$this->assertFalse( has_action( 'init', $callback ) );
+			$this->assertArrayHasKey( $page, get_registered_settings() );
+		} finally {
+			unregister_setting( $page, $page );
+		}
+	}
+
 	public function test_saved_zero_is_kept_and_rendered(): void {
 		$page = 'zero_page';
 
@@ -63,6 +105,25 @@ class OptionBoxTest extends WP_UnitTestCase {
 		$output = (string) ob_get_clean();
 
 		$this->assertMatchesRegularExpression( '/<input\s+type="number"\s+name="zero_page\[count\]"[^>]*\svalue="0"/', $output );
+	}
+
+	public function test_each_page_shows_its_own_values(): void {
+		$pages = array( 'first_page', 'second_page' );
+
+		foreach ( $pages as $page ) {
+			$this->option_box->location( $page );
+			update_option( $page, array( 'name' => $page . '-value' ) );
+		}
+
+		$this->option_box->fields( array( 'name' => array( 'type' => 'text' ) ) );
+
+		foreach ( $pages as $page ) {
+			ob_start();
+			$this->option_box->layout_postbox( $page );
+			$output = (string) ob_get_clean();
+
+			$this->assertMatchesRegularExpression( '/name="' . $page . '\[name\]"[^>]*\svalue="' . $page . '-value"/', $output );
+		}
 	}
 
 	public function test_saving_blank_structured_fields_stores_defaults(): void {
